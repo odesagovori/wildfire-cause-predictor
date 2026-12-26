@@ -111,3 +111,44 @@ for name, p in [("Baseline", base), ("LightGBM", test_pred)]:
         "accuracy:", round(accuracy_score(test["CAUSE"], p), 3),
         "macro F1:", round(f1_score(test["CAUSE"], p, average="macro"), 3),
     )
+
+# 7. Export for Node
+import json
+import os
+
+import numpy as np
+import onnxruntime as ort
+from onnxmltools import convert_lightgbm
+from onnxmltools.convert.common.data_types import FloatTensorType
+
+os.makedirs("server/model", exist_ok=True)
+
+onnx_model = convert_lightgbm(
+    model,
+    initial_types=[("input", FloatTensorType([None, len(features)]))],
+    zipmap=False,
+)
+with open("server/model/model.onnx", "wb") as f:
+    f.write(onnx_model.SerializeToString())
+
+# Lookup file: everything Node needs to build the inputs
+shares = totals.div(totals.sum(axis=1), axis=0).round(6)
+meta = {
+    "features": features,
+    "classes": list(model.classes_),
+    "states": states,
+    "cellSize": 0.5,
+    "cells": {cell: row.tolist() for cell, row in shares.iterrows()},
+}
+with open("server/model/meta.json", "w") as f:
+    json.dump(meta, f)
+
+# Check: do both models give the same probabilities?
+sample = test[features].sample(1000, random_state=1)
+session = ort.InferenceSession("server/model/model.onnx")
+onnx_probs = session.run(None, {"input": sample.to_numpy(np.float32)})[1]
+difference = np.abs(onnx_probs - model.predict_proba(sample))
+
+print("\nONNX CHECK")
+print("Largest difference:", round(float(difference.max()), 5))
+print("Average difference:", round(float(difference.mean()), 6))
