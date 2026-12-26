@@ -35,11 +35,33 @@ df["STATE_CODE"] = df["STATE"].map({s: i for i, s in enumerate(states)})
 # Day of the week: 0 = Monday, 6 = Sunday
 dates = pd.to_datetime(df["FIRE_YEAR"] * 1000 + df["DISCOVERY_DOY"], format="%Y%j")
 df["WEEKDAY"] = dates.dt.dayofweek
+# Put each fire in a half-degree map square
+df["CELL"] = (
+    (df["LATITUDE"] // 0.5).astype(int).astype(str)
+    + "_"
+    + (df["LONGITUDE"] // 0.5).astype(int).astype(str)
+)
 
-features = ["LATITUDE", "LONGITUDE", "STATE_CODE", "DISCOVERY_DOY", "HOUR", "WEEKDAY"]
+train = df[df["FIRE_YEAR"] <= 2011].copy()
+valid = df[df["FIRE_YEAR"].isin([2012, 2013])].copy()
 
-train = df[df["FIRE_YEAR"] <= 2011]
-valid = df[df["FIRE_YEAR"].isin([2012, 2013])]
+# Count causes per square, using training years only
+onehot = pd.get_dummies(train["CAUSE"], dtype=int)
+totals = onehot.groupby(train["CELL"]).sum()
+by_year = onehot.groupby([train["CELL"], train["FIRE_YEAR"]]).sum()
+near = ["NEAR_" + c.replace(" ", "_") for c in totals.columns]
+
+# Training fires: leave out their own year
+own_year = by_year.reindex(pd.MultiIndex.from_frame(train[["CELL", "FIRE_YEAR"]]))
+train_counts = totals.reindex(train["CELL"]).to_numpy() - own_year.to_numpy()
+valid_counts = totals.reindex(valid["CELL"]).to_numpy()
+
+# Turn counts into shares
+for data, values in [(train, train_counts), (valid, valid_counts)]:
+    counts = pd.DataFrame(values, index=data.index, columns=near)
+    data[near] = counts.div(counts.sum(axis=1), axis=0)
+
+features = ["LATITUDE", "LONGITUDE", "STATE_CODE", "DISCOVERY_DOY", "HOUR", "WEEKDAY"] + near
 
 # 4. Train, stopping when 2012-2013 stops improving
 model = lgb.LGBMClassifier(n_estimators=1500, learning_rate=0.05, num_leaves=63)
