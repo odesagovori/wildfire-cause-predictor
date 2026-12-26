@@ -84,3 +84,30 @@ print(classification_report(valid["CAUSE"], pred, digits=2, zero_division=0))
 labels = model.classes_
 table = confusion_matrix(valid["CAUSE"], pred, labels=labels, normalize="true")
 print((pd.DataFrame(table, index=labels, columns=labels) * 100).round().astype(int).to_string())
+
+# 6. Final test on 2014-2015
+test = df[df["FIRE_YEAR"] >= 2014].copy()
+test_counts = pd.DataFrame(
+    totals.reindex(test["CELL"]).to_numpy(), index=test.index, columns=near
+)
+test[near] = test_counts.div(test_counts.sum(axis=1), axis=0)
+test_pred = model.predict(test[features])
+
+# Baseline on the same fires: top cause per state and month
+train["MONTH"] = dates.loc[train.index].dt.month
+test["MONTH"] = dates.loc[test.index].dt.month
+lookup = (
+    train.groupby(["STATE", "MONTH"])["CAUSE"]
+    .agg(lambda s: s.mode()[0])
+    .rename("BASE")
+)
+base = test.join(lookup, on=["STATE", "MONTH"])["BASE"]
+base = base.fillna(train["CAUSE"].mode()[0])
+
+print("\nFINAL TEST (2014-2015), fires:", len(test))
+for name, p in [("Baseline", base), ("LightGBM", test_pred)]:
+    print(
+        name,
+        "accuracy:", round(accuracy_score(test["CAUSE"], p), 3),
+        "macro F1:", round(f1_score(test["CAUSE"], p, average="macro"), 3),
+    )
