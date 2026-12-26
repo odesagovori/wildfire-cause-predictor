@@ -46,3 +46,12 @@ model.fit(
 pred = model.predict(valid[features])
 print("Accuracy:", round(accuracy_score(valid["CAUSE"], pred), 3))
 print("Macro F1:", round(f1_score(valid["CAUSE"], pred, average="macro"), 3))
+
+from sklearn.metrics import classification_report, confusion_matrix
+
+print(classification_report(valid["CAUSE"], pred, digits=2, zero_division=0))
+
+# Each row is the true cause; the numbers show what was predicted (in %)
+labels = model.classes_
+table = confusion_matrix(valid["CAUSE"], pred, labels=labels, normalize="true")
+print((pd.DataFrame(table, index=labels, columns=labels) * 100).round().astype(int).to_string())
