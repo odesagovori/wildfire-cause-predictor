@@ -28,7 +28,11 @@ df["HOUR"] = pd.to_numeric(df["DISCOVERY_TIME"], errors="coerce") // 100
 states = sorted(df["STATE"].unique())
 df["STATE_CODE"] = df["STATE"].map({s: i for i, s in enumerate(states)})
 
-features = ["LATITUDE", "LONGITUDE", "STATE_CODE", "DISCOVERY_DOY", "HOUR"]
+# Day of the week: 0 = Monday, 6 = Sunday
+dates = pd.to_datetime(df["FIRE_YEAR"] * 1000 + df["DISCOVERY_DOY"], format="%Y%j")
+df["WEEKDAY"] = dates.dt.dayofweek
+
+features = ["LATITUDE", "LONGITUDE", "STATE_CODE", "DISCOVERY_DOY", "HOUR", "WEEKDAY"]
 
 train = df[df["FIRE_YEAR"] <= 2011]
 valid = df[df["FIRE_YEAR"].isin([2012, 2013])]
