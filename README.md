@@ -1,58 +1,91 @@
 # Wildfire Cause Predictor
 
-A Firewatch-inspired lookout desk web app for estimating the most likely cause of a US wildfire from location, date, and optional discovery hour, with grouped Kernel SHAP explanations.
+What likely started a wildfire? Mark the smoke on a map, choose a date and hour, and get the estimated causes with an explanation of what drove them.
 
-## Overview
+**Live demo:** ADD_YOUR_RENDER_LINK (the first load may take about a minute)
 
-- **Dataset:** 1.88 Million US Wildfires (`FPA_FOD_20170508.sqlite`, 1992–2015, public domain).
-- **Target groups:** `Miscellaneous` and `Missing/Undefined` are excluded, and rarer causes are grouped into `Other human`, leaving **1,389,937 fires** across **7 identified causes** (`Debris Burning`, `Arson`, `Lightning`, `Equipment Use`, `Other human`, `Campfire`, `Children`).
-- **Temporal split:**
-  - Train: `<= 2011`
-  - Validation: `2012–2013` (early stopping and error analysis)
-  - Untouched test: `2014–2015` (**99,175 fires**)
-- **Features:** `LATITUDE`, `LONGITUDE`, `STATE_CODE`, `DISCOVERY_DOY`, `HOUR` (nullable), `WEEKDAY`, and half-degree grid-cell historical cause shares (`NEAR_*`).
+![The lookout desk](screenshot.png)
 
-## Results (2014–2015 Holdout)
+## Features
+
+- Probabilities for seven wildfire causes
+- Per-prediction explanations with Kernel SHAP, written in Node.js
+- A lookout-station interface whose scenery follows the selected hour
+
+## Data
+
+[1.88 Million US Wildfires](https://www.kaggle.com/datasets/rtatman/188-million-us-wildfires) (1992–2015, CC0).
+
+I removed fires recorded as Miscellaneous or Missing/Undefined, leaving 1,389,937 fires in seven groups: Debris Burning, Arson, Lightning, Equipment Use, Campfire, Children and Other human.
+
+![Causes by month](causes_by_month.png)
+
+## Method
+
+- **Split by time:** trained on 1992–2011, validated on 2012–2013, tested on 2014–2015.
+- **Features:** location, state, day of year, hour, day of week and the causes of earlier fires nearby.
+- **Model:** LightGBM, exported to ONNX and served with Node.js.
+- **Baseline:** the most common cause for each state and month.
+
+## Results on 2014–2015 (99,175 fires)
 
 | Model | Accuracy | Macro F1 |
-| --- | --- | --- |
-| State + month baseline | 0.485 | 0.271 |
-| LightGBM (exported to ONNX) | 0.548 | 0.383 |
+|---|---|---|
+| Baseline | 48.5% | 0.271 |
+| LightGBM | 54.8% | 0.383 |
+| LightGBM with probability correction | 56.8% | 0.384 |
 
-## Explainability & Parity
+The correction was fitted on 2012–2013, but I decided to try it after seeing the test results.
 
-- Grouped Kernel SHAP in `server/server.js` attributes probability shifts from a shared 64-row real training background (`server/model/background.json`) across five feature groups:
-  - `Location & state`
-  - `Day of year`
-  - `Hour of day`
-  - `Day of week`
-  - `Nearby fire history`
-- Kernel SHAP implemented in Node matched exact Shapley values computed in Python to four decimal places on a test case (`season`: `0.2644`, `hour`: `0.0751`, `weekday`: `-0.0007`, `history`: `0.1902`).
+### Strengths and weaknesses
 
-## Limitations & Per-Cause Weaknesses
+On the 2012–2013 validation fires, before the correction, the model found 81% of lightning fires and 74% of debris burning fires, but only 11% of fires started by children and 15% of the "Other human" group.
 
-- **Estimates, not proof:** Model outputs indicate likely historical cause patterns, not forensic ignition proof.
-- **Calibration:** Multiclass probabilities are softmax model outputs and were not separately audited for calibration.
-- **Class imbalance & fallbacks:** Strongest on seasonal/geographic signals such as `Lightning` and `Debris Burning`; weaker on `Children`, `Campfire`, `Equipment Use`, and `Other human`, where `Debris Burning` frequently acts as a fallback.
-- **Feature impact:** `WEEKDAY` was tested and kept minimal, though retained to preserve the training schema.
-- **No live weather yet:** Historical weather (e.g., Open-Meteo) is out of scope for v1.
+### Calibration
 
-## Architecture
+Before the correction, the model was overconfident about arson and underconfident about debris burning. The correction reduced the average gap for arson from 6.8 to 3.1 points, and for debris burning from 6.8 to 1.9.
 
-- `train.py` — Data prep, LightGBM training, `server/model/model.onnx` + `meta.json` export, and `server/model/background.json` sampling.
-- `check_shap.py` — Local parity check comparing Node/Kernel SHAP values against Python Shapley calculations.
-- `server/server.js` — Express + `onnxruntime-node` API (`POST /predict`) and static `client/dist` serving.
-- `client/` — React + Vite + Tailwind CSS + Leaflet (`d3-geo` state lookup) with a 5-phase lookout scene (`src/Scene.jsx`).
+![Calibration before the correction](calibration.png)
 
-## Local Development & Build
+### What didn't help
+
+In a 4,000-fire experiment, weather from the previous seven days showed no clear improvement, so I didn't add it. Adding the day of the week also made little difference.
+
+## Explanations
+
+Features are grouped into location, day of year, hour, day of week and nearby fire history, and compared against 64 real training fires. On a test case, the Node.js values matched exact Shapley values computed in Python to four decimal places.
+
+## Limitations
+
+- The model chooses only among identified causes.
+- It learned from US fires up to 2011, so current patterns may differ.
+- It gives an estimate, not proof of what started a fire.
+- Explanations describe the model's reasoning, not physical cause and effect.
+
+## Tech stack
+
+Python (pandas, scikit-learn, LightGBM), ONNX Runtime, Node.js, Express, React, Vite, Leaflet and Tailwind CSS.
+
+## Run it locally
+
+The trained model is included, so only Node.js is needed to run the app:
 
 ```bash
-# 1. Build the React client
-cd client
-npm install
-npm run build
+npm --prefix client install
+npm --prefix client run build
+npm --prefix server install
+node server/server.js
+```
 
-# 2. Start the server (serves /predict and client/dist)
-cd ../server
-npm install
-node server.js
+Then open http://localhost:3001.
+
+To retrain, put the Kaggle `.sqlite` file in a `data` folder and run:
+
+```bash
+pip install pandas matplotlib scikit-learn lightgbm onnx onnxmltools onnxruntime
+python train.py
+```
+
+## Credits
+
+Map data © OpenStreetMap contributors. Weather data for the experiment from [Open-Meteo](https://open-meteo.com) (CC BY 4.0). The visual mood was inspired by the game Firewatch.
