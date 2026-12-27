@@ -77,7 +77,7 @@ export default function App() {
     setPoint(null);
   }
 
-  async function predict() {
+  async function predict(explainCause) {
     if (!point || !date) return;
     reset();
     const id = request.current;
@@ -89,22 +89,29 @@ export default function App() {
 
     setLoading(true);
     try {
+      const body = {
+        latitude: point.lat,
+        longitude: point.lng,
+        state,
+        date,
+        hour: hour === "" ? null : Number(hour),
+      };
+      if (typeof explainCause === "string") {
+        body.explainCause = explainCause;
+      }
+
       const res = await fetch("/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          latitude: point.lat,
-          longitude: point.lng,
-          state,
-          date,
-          hour: hour === "" ? null : Number(hour),
-        }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error();
-      const { causes } = await res.json();
+      const data = await res.json();
       if (id !== request.current) return;
       setReport({
-        causes,
+        causes: data.causes,
+        explainedCause: data.explainedCause,
+        explanation: data.explanation,
         place: found.properties.name,
         date,
         hour,
@@ -297,7 +304,7 @@ export default function App() {
               </div>
               <button
                 type="button"
-                onClick={predict}
+                onClick={() => predict()}
                 disabled={!point || !date || loading}
                 className="w-full cursor-pointer rounded-lg border border-[#d48652]/50 bg-[#8f3d24] py-4 text-xs font-bold uppercase tracking-widest text-[#f6eee2] shadow-[0_4px_0_#4d1e10] transition active:translate-y-1 active:shadow-none disabled:cursor-default disabled:opacity-45"
               >
@@ -365,6 +372,62 @@ export default function App() {
                       </li>
                     ))}
                   </ul>
+
+                  {report.explanation && (
+                    <div className="mt-4 border-t border-dashed border-stone-700/40 pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-stone-700">
+                          Drivers ({report.explainedCause})
+                        </span>
+                        <select
+                          value={report.explainedCause}
+                          onChange={(e) => predict(e.target.value)}
+                          aria-label="Cause to explain"
+                          className="rounded border border-stone-700/35 bg-[#e8dcc4] px-1.5 py-0.5 text-[11px] text-stone-800"
+                        >
+                          {report.causes.map((c) => (
+                            <option key={c.cause} value={c.cause}>
+                              {c.cause}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <p className="mt-1 text-[10px] text-stone-600">
+                        Base {(report.explanation.baseValue * 100).toFixed(1)}% &rarr;{" "}
+                        {(report.explanation.predictedValue * 100).toFixed(1)}% (grouped Kernel SHAP)
+                      </p>
+
+                      <ul className="mt-2 space-y-1.5">
+                        {report.explanation.drivers.map((d) => {
+                          const positive = d.shap >= 0;
+                          const pct = Math.min(100, Math.abs(d.shap) * 220);
+                          return (
+                            <li key={d.id} className="text-[11px]">
+                              <div className="flex justify-between gap-2">
+                                <span className="truncate">{d.label}</span>
+                                <span
+                                  className={
+                                    positive ? "font-bold text-[#8f2d1e]" : "text-[#2c5369]"
+                                  }
+                                >
+                                  {positive ? "+" : ""}
+                                  {(d.shap * 100).toFixed(1)}%
+                                </span>
+                              </div>
+                              <div className="mt-0.5 h-1.5 w-full bg-stone-900/10">
+                                <div
+                                  className={positive ? "h-full bg-[#9e4324]" : "h-full bg-[#3b6978]"}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
                   <p className="mt-auto pt-4 text-[10px] leading-tight text-stone-600">
                     Independent calibrated scores per cause (not softmax-normalized to 100%).
                   </p>
