@@ -1,7 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Courier+Prime:wght@400;700&family=Nunito:wght@500;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Caveat:wght@600&family=Courier+Prime:wght@400;700&family=Nunito:wght@500;800&display=swap");
 @import "tailwindcss";
 
 @theme {
+  --font-display: "Big Shoulders Display", Impact, sans-serif;
   --font-hand: "Caveat", cursive;
   --font-body: "Nunito", system-ui, sans-serif;
   --font-report: "Courier Prime", "Courier New", monospace;
@@ -13,32 +14,283 @@
     to { max-width: 100%; }
   }
   @keyframes steam {
-    from { transform: translate(0, 0) scale(0.6); opacity: 0.9; }
-    to { transform: translate(18px, -60px) scale(2); opacity: 0; }
+    from { transform: translate(0, 0) scale(0.6); opacity: 0.7; }
+    to { transform: translate(16px, -54px) scale(1.9); opacity: 0; }
   }
 }
 
-/* Wooden desk: planks plus soft grain */
-.desk {
+html {
+  scroll-behavior: smooth;
+}
+
+/* Header scenery — full-bleed ridge before the desk */
+.sky-header {
+  position: relative;
+  height: clamp(640px, 94svh, 900px);
+  overflow: hidden;
+  border-bottom: 4px solid #16110e;
+  transition: background 0.8s ease;
+}
+
+.scene-wrapper {
+  position: absolute;
+  inset: 0;
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+.scene stop,
+.scene path,
+.scene rect,
+.scene g.orb {
+  transition: fill 0.8s ease, stop-color 0.8s ease, transform 0.8s ease;
+}
+
+.header-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background:
-    repeating-linear-gradient(90deg, transparent 0 218px, rgb(0 0 0 / 0.35) 218px 222px),
-    repeating-linear-gradient(88deg, rgb(255 255 255 / 0.04) 0 3px, transparent 3px 17px, rgb(0 0 0 / 0.1) 17px 21px, transparent 21px 43px),
-    radial-gradient(circle at 30% 10%, #a06a3d, #4b2c18 80%);
+    linear-gradient(
+      90deg,
+      rgba(10, 12, 18, 0.58) 0%,
+      rgba(10, 12, 18, 0.14) 55%,
+      rgba(10, 12, 18, 0.3) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 10, 16, 0.25) 0%,
+      transparent 35%,
+      transparent 76%,
+      rgba(14, 10, 8, 0.78) 100%
+    );
+}
+
+.sky-title {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  height: 100%;
+  margin: 0 auto;
+  padding: clamp(3.25rem, 9vh, 6.5rem) 1.5rem 2.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  color: #f0e6d4;
+}
+
+.sky-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(228, 198, 148, 0.38);
+  border-radius: 2px;
+  background: rgba(14, 16, 20, 0.45);
+  backdrop-filter: blur(4px);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #e4c694;
+}
+
+.sky-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d97736;
+  box-shadow: 0 0 8px rgba(217, 119, 54, 0.85);
+}
+
+.sky-heading {
+  margin: 0;
+  font: 800 clamp(3rem, 6.8vw, 5.4rem) / 0.88 var(--font-display);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #faf3e6 18%, #e2cca2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.65));
+}
+
+.sky-heading span {
+  display: block;
+  font-size: 0.72em;
+  letter-spacing: 0.09em;
+  background: linear-gradient(180deg, #e7c892 0%, #c88d55 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sky-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: min(260px, 60%);
+  margin: 0.9rem 0 0.75rem;
+}
+
+.sky-rule span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(228, 198, 148, 0.75), rgba(228, 198, 148, 0.15));
+}
+
+.sky-rule span:last-child {
+  background: linear-gradient(90deg, rgba(228, 198, 148, 0.15), rgba(228, 198, 148, 0.75));
+}
+
+.sky-rule i {
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border: 1px solid #e4c694;
+  background: #2b1d14;
+}
+
+.sky-sub {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(240, 230, 212, 0.88);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+.sky-scroll {
+  margin-top: auto;
+  align-self: center;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid rgba(228, 198, 148, 0.32);
+  border-radius: 999px;
+  background: rgba(16, 13, 12, 0.58);
+  backdrop-filter: blur(6px);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #e4c694;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.sky-scroll:hover {
+  border-color: rgba(228, 198, 148, 0.72);
+  background: rgba(34, 24, 18, 0.82);
+  color: #faf3e6;
+}
+
+/* Desk surface + directional sun/moon lighting */
+.desk {
+  position: relative;
+  overflow-x: clip;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 218px, rgb(0 0 0 / 0.38) 218px 222px),
+    repeating-linear-gradient(88deg, rgb(255 255 255 / 0.025) 0 3px, transparent 3px 17px, rgb(0 0 0 / 0.12) 17px 21px, transparent 21px 43px),
+    radial-gradient(circle at 25% 12%, #6e482c, #2c1a10 85%);
+}
+
+.desk-light {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background:
+    linear-gradient(125deg, var(--desk-beam) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 45% at var(--orb-x, 50%) 8%, var(--desk-beam), transparent 72%),
+    var(--desk-tint);
+  mix-blend-mode: soft-light;
+  transition: background 0.8s ease;
+}
+
+/* Brass corner brackets on chart */
+.bracket {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: #c5a16a;
+  pointer-events: none;
+  z-index: 10;
+}
+.bracket.tl { top: 6px; left: 6px; border-top: 3px solid; border-left: 3px solid; }
+.bracket.tr { top: 6px; right: 6px; border-top: 3px solid; border-right: 3px solid; }
+.bracket.bl { bottom: 6px; left: 6px; border-bottom: 3px solid; border-left: 3px solid; }
+.bracket.br { bottom: 6px; right: 6px; border-bottom: 3px solid; border-right: 3px solid; }
+
+.date-input {
+  color-scheme: dark;
+}
+
+/* Astrolabe tick ring */
+.astrolabe {
+  background-image: repeating-conic-gradient(
+    from 0deg,
+    rgba(235, 214, 172, 0.28) 0deg 1.5deg,
+    transparent 1.5deg 15deg
+  );
+}
+
+/* Stoneware mug coffee sheen */
+.mug-sheen {
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 236, 198, 0.28), transparent 45%),
+    radial-gradient(circle at 70% 75%, rgba(0, 0, 0, 0.45), transparent 60%);
+  pointer-events: none;
+}
+
+/* Handset extras */
+.antenna {
+  position: absolute;
+  top: -44px;
+  right: 18px;
+  width: 8px;
+  height: 46px;
+  border-radius: 999px 999px 0 0;
+  background: #141818;
+}
+
+.ptt-rail {
+  position: absolute;
+  left: -5px;
+  top: 44px;
+  width: 5px;
+  height: 54px;
+  border-radius: 4px 0 0 4px;
+  background: #464e4e;
+}
+
+/* Slate clipboard clip */
+.clip-bar {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 7.5rem;
+  height: 1.65rem;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: linear-gradient(#9ea4a8, #60666b);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
 }
 
 .paper {
-  background: repeating-linear-gradient(#fffaf0 0 27px, #dbe4ea 27px 28px);
-}
-
-.tape {
-  position: absolute;
-  width: 7rem;
-  height: 2rem;
-  border-radius: 6px;
-  background: rgb(255 236 170 / 0.75);
-  z-index: 10;
+  background: repeating-linear-gradient(#f2e8d2 0 27px, #cdc9be 27px 28px);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
