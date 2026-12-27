@@ -14,6 +14,9 @@ const PALETTES = {
     stars: true,
     clouds: false,
     cloudColor: "#487487",
+    birds: false,
+    fireflies: true,
+    fireflyColor: "#ffe47a",
     deskBeam: "rgba(176, 216, 248, 0.22)",
     deskTint: "rgba(7, 15, 28, 0.38)",
   },
@@ -32,6 +35,9 @@ const PALETTES = {
     stars: true,
     clouds: true,
     cloudColor: "#edd0c4",
+    birds: true,
+    fireflies: false,
+    fireflyColor: "#ffe47a",
     deskBeam: "rgba(255, 206, 172, 0.24)",
     deskTint: "rgba(33, 22, 42, 0.2)",
   },
@@ -50,6 +56,9 @@ const PALETTES = {
     stars: false,
     clouds: true,
     cloudColor: "#eef5f7",
+    birds: true,
+    fireflies: false,
+    fireflyColor: "#ffe47a",
     deskBeam: "rgba(255, 249, 220, 0.28)",
     deskTint: "rgba(20, 34, 42, 0.06)",
   },
@@ -68,6 +77,9 @@ const PALETTES = {
     stars: false,
     clouds: true,
     cloudColor: "#f0c37d",
+    birds: true,
+    fireflies: false,
+    fireflyColor: "#ffd86b",
     deskBeam: "rgba(255, 198, 96, 0.32)",
     deskTint: "rgba(56, 20, 16, 0.14)",
   },
@@ -86,6 +98,9 @@ const PALETTES = {
     stars: true,
     clouds: true,
     cloudColor: "#cfa1ad",
+    birds: false,
+    fireflies: true,
+    fireflyColor: "#ffd97d",
     deskBeam: "rgba(245, 168, 132, 0.26)",
     deskTint: "rgba(24, 14, 38, 0.26)",
   },
@@ -130,7 +145,6 @@ function smoothstep(t) {
   return t * t * (3 - 2 * t);
 }
 
-// Build craggy, asymmetric alpine ridges with rock notches and sweeping flanks
 function buildCraggyRidge(knots, { step = 12, jagAmp = 10, seed = 1, bottom = 540 } = {}) {
   const pts = [];
   for (let i = 0; i < knots.length - 1; i++) {
@@ -144,7 +158,6 @@ function buildCraggyRidge(knots, { step = 12, jagAmp = 10, seed = 1, bottom = 54
       const x = x0 + span * t;
       const baseY = lerp(y0, y1, t);
 
-      // Taper rock-edge roughness near major peak vertices so summits stay crisp
       const edgeDist = Math.min(t, 1 - t);
       const envelope = smoothstep(Math.min(1, edgeDist * 4.5));
 
@@ -166,12 +179,12 @@ function buildCraggyRidge(knots, { step = 12, jagAmp = 10, seed = 1, bottom = 54
 const BACK_KNOTS = [
   [-80, 345],
   [95, 295],
-  [215, 206], // crisp primary peak
+  [215, 206],
   [330, 292],
-  [445, 244], // secondary shoulder
+  [445, 244],
   [565, 316],
   [745, 218],
-  [945, 118], // sweeping flank rising toward the lookout ridge
+  [945, 118],
   [1165, 148],
   [1365, 92],
   [1520, 138],
@@ -192,7 +205,7 @@ const MID_KNOTS = [
 
 const NEAR_KNOTS = [
   [-80, 444],
-  [65, 378], // rounded forested bluff on the left
+  [65, 378],
   [165, 396],
   [295, 424],
   [485, 386],
@@ -212,6 +225,25 @@ const STARS = Array.from({ length: 120 }, (_, i) => ({
   y: rand(i + 20) * 235,
   r: 0.5 + rand(i + 40) * 1.2,
   o: 0.25 + rand(i + 60) * 0.65,
+}));
+
+const BIRDS = [
+  { x: 250, y: 126, s: 0.85, tilt: -6 },
+  { x: 274, y: 118, s: 0.72, tilt: -4 },
+  { x: 296, y: 113, s: 0.92, tilt: -3 },
+  { x: 320, y: 120, s: 0.68, tilt: -2 },
+  { x: 342, y: 130, s: 0.78, tilt: -1 },
+  { x: 645, y: 92, s: 0.62, tilt: -5 },
+  { x: 668, y: 98, s: 0.55, tilt: -3 },
+];
+
+const FIREFLIES = Array.from({ length: 24 }, (_, i) => ({
+  x: 110 + rand(i + 310) * 1240,
+  y: 416 + rand(i + 340) * 76,
+  r: 1.5 + rand(i + 370) * 1.8,
+  opacity: 0.35 + rand(i + 400) * 0.6,
+  dx: (rand(i + 430) - 0.5) * 18,
+  dy: (rand(i + 460) - 0.5) * 12,
 }));
 
 const TREES_FAR = Array.from({ length: 105 }, (_, i) => {
@@ -321,6 +353,14 @@ export default function Scene({ hour }) {
             <feGaussianBlur stdDeviation="24" />
           </filter>
 
+          <filter id="fireflyGlow" x="-200%" y="-200%" width="500%" height="500%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
           <filter id="ridgeGrain" x="0%" y="0%" width="100%" height="100%">
             <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="14" result="noise" />
             <feColorMatrix
@@ -346,6 +386,24 @@ export default function Scene({ hour }) {
               opacity={phase === "night" ? s.o : s.o * 0.35}
             />
           ))}
+
+        {p.birds && (
+          <g
+            stroke={p.ridges[3]}
+            strokeWidth="1.9"
+            fill="none"
+            strokeLinecap="round"
+            opacity={phase === "day" ? 0.62 : 0.42}
+          >
+            {BIRDS.map((b, i) => (
+              <path
+                key={i}
+                d="M-9,2 Q-4,-5 0,0 Q4,-5 9,2"
+                transform={`translate(${b.x} ${b.y}) rotate(${b.tilt}) scale(${b.s})`}
+              />
+            ))}
+          </g>
+        )}
 
         {p.clouds && (
           <g fill={p.cloudColor} filter="url(#softCloud)" opacity={phase === "day" ? 0.38 : 0.2}>
@@ -538,6 +596,22 @@ export default function Scene({ hour }) {
             />
           ))}
         </g>
+
+        {p.fireflies && (
+          <g filter="url(#fireflyGlow)">
+            {FIREFLIES.map((f, i) => (
+              <circle
+                key={i}
+                cx={f.x + f.dx}
+                cy={f.y + f.dy}
+                r={f.r}
+                fill={p.fireflyColor}
+                opacity={phase === "night" ? f.opacity : f.opacity * 0.65}
+              />
+            ))}
+          </g>
+        )}
+
         <rect x="-80" y="485" width="1600" height="55" style={{ fill: p.trees }} />
       </svg>
 
