@@ -222,3 +222,11 @@ for i, cause in enumerate(model.classes_):
 fixed_pred = calibrator.classes_[fixed.argmax(axis=1)]
 print("Accuracy after:", round(accuracy_score(truth, fixed_pred), 3))
 print("Macro F1 after:", round(f1_score(truth, fixed_pred, average="macro"), 3))
+
+# 11. Sample of fires for the weather experiment
+columns = features + ["CAUSE", "FIRE_YEAR"]
+pd.concat([
+    train[columns].sample(3000, random_state=7).assign(SPLIT="train"),
+    valid[columns].sample(1000, random_state=7).assign(SPLIT="valid"),
+]).to_csv("data/weather_sample.csv", index=False)
+print("Saved data/weather_sample.csv")
