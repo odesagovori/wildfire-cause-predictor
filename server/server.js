@@ -5,6 +5,7 @@ const meta = require("./model/meta.json");
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "..", "client", "dist")));
 
 const FEATURE_GROUPS = [
   { id: "location", label: "Location & state", indices: [0, 1, 2] },
@@ -226,7 +227,8 @@ async function start() {
     });
   });
 
-  app.listen(3001, () => console.log("API running on http://localhost:3001"));
+  const PORT = process.env.PORT || 3001;
+  app.listen(PORT, () => console.log(`API running on port ${PORT}`));
 }
 
 start();
