@@ -230,3 +230,11 @@ pd.concat([
     valid[columns].sample(1000, random_state=7).assign(SPLIT="valid"),
 ]).to_csv("data/weather_sample.csv", index=False)
 print("Saved data/weather_sample.csv")
+
+# 12. Export the probability correction for Node
+with open("server/model/calibration.json", "w") as f:
+    json.dump({
+        "coef": calibrator.coef_.tolist(),
+        "intercept": calibrator.intercept_.tolist(),
+    }, f)
+print("Saved server/model/calibration.json")

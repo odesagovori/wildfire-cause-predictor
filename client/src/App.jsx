@@ -442,7 +442,7 @@ export default function App() {
           {/* Sage field card + stoneware mug */}
           <div className="flex items-start gap-8">
             <div className="flex-1 -rotate-1 rounded-sm border border-[#6e7868]/40 bg-[#c9ccb8] p-4 font-hand text-2xl leading-7 text-[#1f261f] shadow-xl">
-              Note to self: estimate only, not proof. 54.8% on 2014–2015 fires (baseline 48.5%). Identified causes, 1992–2011.
+              Note to self: estimate only, not proof. 56.8% on 2014–2015 fires (baseline 48.5%). Identified causes, 1992–2011.
             </div>
             <div
               aria-hidden="true"

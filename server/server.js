@@ -2,6 +2,7 @@ const express = require("express");
 const ort = require("onnxruntime-node");
 const path = require("path");
 const meta = require("./model/meta.json");
+const calibration = require("./model/calibration.json");
 
 const app = express();
 app.use(express.json());
@@ -45,6 +46,18 @@ function buildFeatures({ latitude, longitude, state, date, hour }) {
 const background = require("./model/background.json").map((row) =>
   row.map((v) => v ?? NaN)
 );
+
+// Same correction as in train.py: weighted log probabilities, then softmax
+function calibrate(probs) {
+  const logs = Array.from(probs, (p) => Math.log(Math.min(1, Math.max(p, 1e-6))));
+  const scores = calibration.coef.map((weights, k) =>
+    weights.reduce((sum, w, i) => sum + w * logs[i], calibration.intercept[k])
+  );
+  const max = Math.max(...scores);
+  const exp = scores.map((s) => Math.exp(s - max));
+  const total = exp.reduce((a, b) => a + b, 0);
+  return exp.map((e) => e / total);
+}
 
 function nChooseK(n, k) {
   if (k < 0 || k > n) return 0;
@@ -90,12 +103,12 @@ function solveLinearSystem(A, b) {
 async function runBatchProbs(session, rows) {
   const width = rows[0].length;
   const flat = new Float32Array(rows.length * width);
-  for (let r = 0; r < rows.length; r++) {
-    flat.set(rows[r], r * width);
-  }
+  rows.forEach((row, r) => flat.set(row, r * width));
   const tensor = new ort.Tensor("float32", flat, [rows.length, width]);
   const output = await session.run({ input: tensor });
-  return output[session.outputNames[1]].data;
+  const raw = output[session.outputNames[1]].data;
+  const n = meta.classes.length;
+  return rows.flatMap((_, r) => calibrate(raw.subarray(r * n, (r + 1) * n)));
 }
 
 async function explainGroupedKernelShap(session, instance, targetClassIdx) {
@@ -205,10 +218,7 @@ async function start() {
     }
 
     const features = buildFeatures(input);
-    const values = Float32Array.from(features);
-    const tensor = new ort.Tensor("float32", values, [1, values.length]);
-    const output = await session.run({ input: tensor });
-    const probabilities = output[session.outputNames[1]].data;
+    const probabilities = await runBatchProbs(session, [features]);
 
     const causes = meta.classes
       .map((cause, i) => ({ cause, probability: probabilities[i] }))
