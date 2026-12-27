@@ -40,43 +40,10 @@ function buildFeatures({ latitude, longitude, state, date, hour }) {
   ];
 }
 
-function buildBackgroundRows(count = 24) {
-  const entries = Object.entries(meta.cells ?? {});
-  const rows = [];
-  const stateCount = Math.max(1, meta.states.length);
-
-  for (let i = 0; i < count; i++) {
-    const [cellKey, shares] = entries.length
-      ? entries[(i * 97) % entries.length]
-      : ["79_-197", meta.classes.map(() => 1 / meta.classes.length)];
-
-    const [latCellStr, lonCellStr] = cellKey.split("_");
-    const latCell = Number(latCellStr);
-    const lonCell = Number(lonCellStr);
-    const lat = Number.isFinite(latCell) ? (latCell + 0.5) * meta.cellSize : 39.5;
-    const lon = Number.isFinite(lonCell) ? (lonCell + 0.5) * meta.cellSize : -98.35;
-    const stateIdx = i % stateCount;
-    const doy = 15 + ((i * 29) % 335);
-    const hour = i % 5 === 0 ? NaN : (i * 3) % 24;
-    const weekday = i % 7;
-    const near = Array.isArray(shares) ? shares : meta.classes.map(() => NaN);
-
-    rows.push([lat, lon, stateIdx, doy, hour, weekday, ...near]);
-  }
-  return rows;
-}
-
-// Deterministic seeded PRNG for repeatable Kernel SHAP coalitions
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// Real training rows exported by train.py (null means a missing value)
+const background = require("./model/background.json").map((row) =>
+  row.map((v) => v ?? NaN)
+);
 
 function nChooseK(n, k) {
   if (k < 0 || k > n) return 0;
@@ -132,7 +99,7 @@ async function runBatchProbs(session, rows) {
 
 async function explainGroupedKernelShap(session, instance, targetClassIdx) {
   const m = FEATURE_GROUPS.length;
-  const bgRows = buildBackgroundRows(24);
+  const bgRows = background;
   const bgProbs = await runBatchProbs(session, bgRows);
   const numClasses = meta.classes.length;
 
@@ -146,7 +113,6 @@ async function explainGroupedKernelShap(session, instance, targetClassIdx) {
   const predictedValue = fullProbs[targetClassIdx];
 
   // Include all non-trivial subsets for m=5 (30 coalitions) + weighted sampling
-  const rng = mulberry32(42);
   const coalitions = [];
   for (let mask = 1; mask < (1 << m) - 1; mask++) {
     const bits = Array.from({ length: m }, (_, i) => ((mask >> i) & 1 ? 1 : 0));
@@ -155,7 +121,7 @@ async function explainGroupedKernelShap(session, instance, targetClassIdx) {
   }
 
   // Build masked evaluation batch: for each coalition, average across a small background sample
-  const bgSample = bgRows.slice(0, 8);
+  const bgSample = bgRows; // same rows as the baseline
   const batchRows = [];
   const coalitionMeta = [];
 
@@ -193,7 +159,7 @@ async function explainGroupedKernelShap(session, instance, targetClassIdx) {
 
     const yAdj = meanProb - baseValue - cm.bits[k] * delta;
     const xAdj = cm.bits.slice(0, k).map((b) => b - cm.bits[k]);
-    const w = Math.max(cm.weight, 1e-4) * (0.95 + 0.1 * rng());
+    const w = cm.weight;
 
     for (let r = 0; r < k; r++) {
       XTWy[r] += w * xAdj[r] * yAdj;

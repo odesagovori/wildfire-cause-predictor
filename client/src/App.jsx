@@ -79,7 +79,12 @@ export default function App() {
 
   async function predict(explainCause) {
     if (!point || !date) return;
-    reset();
+    if (typeof explainCause === "string") {
+      request.current += 1; // keep the report while the explanation reloads
+      setError("");
+    } else {
+      reset();
+    }
     const id = request.current;
     const found = states.find((s) => geoContains(s, [point.lng, point.lat]));
     const state = found && CODES[found.properties.name];
@@ -412,7 +417,7 @@ export default function App() {
                                   }
                                 >
                                   {positive ? "+" : ""}
-                                  {(d.shap * 100).toFixed(1)}%
+                                  {(d.shap * 100).toFixed(1)} pts
                                 </span>
                               </div>
                               <div className="mt-0.5 h-1.5 w-full bg-stone-900/10">
@@ -428,9 +433,7 @@ export default function App() {
                     </div>
                   )}
 
-                  <p className="mt-auto pt-4 text-[10px] leading-tight text-stone-600">
-                    Independent calibrated scores per cause (not softmax-normalized to 100%).
-                  </p>
+                  
                 </>
               )}
             </div>

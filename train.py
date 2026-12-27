@@ -152,3 +152,7 @@ difference = np.abs(onnx_probs - model.predict_proba(sample))
 print("\nONNX CHECK")
 print("Largest difference:", round(float(difference.max()), 5))
 print("Average difference:", round(float(difference.mean()), 6))
+# 8. Real training rows used as the Kernel SHAP background
+train[features].sample(64, random_state=1).to_json(
+    "server/model/background.json", orient="values"
+)
