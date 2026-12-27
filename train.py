@@ -152,7 +152,73 @@ difference = np.abs(onnx_probs - model.predict_proba(sample))
 print("\nONNX CHECK")
 print("Largest difference:", round(float(difference.max()), 5))
 print("Average difference:", round(float(difference.mean()), 6))
+
 # 8. Real training rows used as the Kernel SHAP background
 train[features].sample(64, random_state=1).to_json(
     "server/model/background.json", orient="values"
 )
+
+# 9. Calibration on the 2014-2015 test fires
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+probs = model.predict_proba(test[features])
+truth = test["CAUSE"].to_numpy()
+
+fig, axes = plt.subplots(2, 4, figsize=(14, 7))
+print("\nCALIBRATION (average gap in percentage points)")
+
+for i, (cause, ax) in enumerate(zip(model.classes_, axes.flat)):
+    p = probs[:, i]
+    happened = truth == cause
+    bins = np.minimum((p * 10).astype(int), 9)
+
+    said, real, gap = [], [], 0
+    for b in range(10):
+        inside = bins == b
+        if not inside.any():
+            continue
+        difference = abs(p[inside].mean() - happened[inside].mean())
+        gap += difference * inside.mean()
+        if inside.sum() >= 100:  # too few fires give a noisy point
+            said.append(p[inside].mean())
+            real.append(happened[inside].mean())
+
+    print(f"{cause:<16}{gap * 100:.1f}")
+    ax.plot([0, 1], [0, 1], "--", color="gray")
+    ax.plot(said, real, "o-", color="#c0502d")
+    ax.set_title(cause)
+    ax.set_xlabel("Model said")
+    ax.set_ylabel("Actually happened")
+
+axes.flat[-1].axis("off")
+plt.tight_layout()
+plt.savefig("calibration.png", dpi=150)
+print("Saved calibration.png")
+
+# 10. Try correcting the probabilities, fitted on 2012-2013 only
+from sklearn.linear_model import LogisticRegression
+
+def logs(data):
+    return np.log(np.clip(model.predict_proba(data[features]), 1e-6, 1))
+
+calibrator = LogisticRegression(C=10, max_iter=2000)
+calibrator.fit(logs(valid), valid["CAUSE"])
+fixed = calibrator.predict_proba(logs(test))
+
+def gap(p, happened):
+    bins = np.minimum((p * 10).astype(int), 9)
+    return 100 * sum(
+        abs(p[bins == b].mean() - happened[bins == b].mean()) * (bins == b).mean()
+        for b in np.unique(bins)
+    )
+
+print("\nGAP          before   after")
+for i, cause in enumerate(model.classes_):
+    happened = truth == cause
+    print(f"{cause:<16}{gap(probs[:, i], happened):>5.1f}{gap(fixed[:, i], happened):>8.1f}")
+
+fixed_pred = calibrator.classes_[fixed.argmax(axis=1)]
+print("Accuracy after:", round(accuracy_score(truth, fixed_pred), 3))
+print("Macro F1 after:", round(f1_score(truth, fixed_pred, average="macro"), 3))
