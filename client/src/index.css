@@ -1,39 +1,42 @@
-@import url("https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Courier+Prime:wght@400;700&family=Zilla+Slab:wght@500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Courier+Prime:wght@400;700&family=Nunito:wght@500;800&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Alfa Slab One", Georgia, serif;
-  --font-body: "Zilla Slab", Georgia, serif;
+  --font-hand: "Caveat", cursive;
+  --font-body: "Nunito", system-ui, sans-serif;
   --font-report: "Courier Prime", "Courier New", monospace;
-
-  --animate-drift: drift 80s linear infinite;
-  --animate-smoke: smoke 5s ease-out infinite backwards;
   --animate-grow: grow 0.8s ease-out;
+  --animate-steam: steam 3s ease-out infinite backwards;
 
-  @keyframes drift {
-    from { transform: translateX(-18rem); }
-    to { transform: translateX(100vw); }
-  }
-  @keyframes smoke {
-    from { transform: translate(0, 0) scale(0.5); opacity: 0.7; }
-    to { transform: translate(55px, -135px) scale(2.8); opacity: 0; }
-  }
   @keyframes grow {
     from { max-width: 0; }
     to { max-width: 100%; }
   }
+  @keyframes steam {
+    from { transform: translate(0, 0) scale(0.6); opacity: 0.9; }
+    to { transform: translate(18px, -60px) scale(2); opacity: 0; }
+  }
 }
 
-.animate-smoke {
-  transform-box: fill-box;
-  transform-origin: center;
+/* Wooden desk: planks plus soft grain */
+.desk {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 218px, rgb(0 0 0 / 0.35) 218px 222px),
+    repeating-linear-gradient(88deg, rgb(255 255 255 / 0.04) 0 3px, transparent 3px 17px, rgb(0 0 0 / 0.1) 17px 21px, transparent 21px 43px),
+    radial-gradient(circle at 30% 10%, #a06a3d, #4b2c18 80%);
 }
 
-.paper-card {
-  background-image:
-    radial-gradient(rgba(120, 90, 50, 0.08) 1px, transparent 0),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(168, 140, 100, 0.12));
-  background-size: 16px 16px, 100% 100%;
+.paper {
+  background: repeating-linear-gradient(#fffaf0 0 27px, #dbe4ea 27px 28px);
+}
+
+.tape {
+  position: absolute;
+  width: 7rem;
+  height: 2rem;
+  border-radius: 6px;
+  background: rgb(255 236 170 / 0.75);
+  z-index: 10;
 }
 
 @media (prefers-reduced-motion: reduce) {
