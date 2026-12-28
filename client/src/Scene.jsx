@@ -446,8 +446,6 @@ export default function Scene({ hour }) {
 
         {/* Detailed Firewatch-style timber & steel lookout tower */}
         <g transform="translate(1030 404) scale(0.8)">
-          <circle cx="0" cy="-22" r="135" fill="url(#towerAura)" />
-
           <path
             d="M44,-54 Q122,-10 198,-24"
             fill="none"
@@ -564,14 +562,25 @@ export default function Scene({ hour }) {
           <circle cx="0" cy="-134" r="2.2" style={{ fill: p.window }} />
 
           {p.windowGlow && (
-            <ellipse
-              cx="0"
-              cy="-64"
-              rx="86"
-              ry="44"
-              fill="url(#winGlow)"
-              style={{ mixBlendMode: "screen" }}
-            />
+            <g style={{ mixBlendMode: "screen" }} pointerEvents="none">
+              <defs>
+                <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffc766" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#ffc766" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
+              {/* Soft light falling from the cabin */}
+              <ellipse cx="0" cy="-30" rx="52" ry="55" fill="url(#winGlow)" opacity="0.3" style={{ filter: "blur(10px)" }} />
+
+              {/* Close halo around the windows */}
+              <ellipse cx="0" cy="-76" rx="48" ry="26" fill="url(#winGlow)" />
+
+              {/* Brighter panes */}
+              {[-26, -12, 2, 16].map((x) => (
+                <rect key={x} x={x + 1} y="-84" width="8" height="16" fill="#ffd27a" opacity="0.45" />
+              ))}
+            </g>
           )}
         </g>
 
