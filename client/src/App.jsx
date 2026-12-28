@@ -5,6 +5,8 @@ import { feature } from "topojson-client";
 import usAtlas from "us-atlas/states-10m.json";
 import "leaflet/dist/leaflet.css";
 import Scene, { getLightMetrics } from "./Scene";
+import Header from "./Header";
+import "./desk.css";
 
 const states = feature(usAtlas, usAtlas.objects.states).features;
 
@@ -149,33 +151,17 @@ export default function App() {
 
       <header className="sky-header" style={{ background: skyGradient }}>
         <Scene hour={hour} />
-        <div className="sky-title">
-          <div className="sky-badge">
-            <span className="sky-dot" aria-hidden="true" />
-            <span>Lookout Station 04 &middot; 1992–2015 Archive</span>
-          </div>
-          <h1 className="sky-heading">
-            Wildfire Cause
-            <span>Predictor</span>
-          </h1>
-          <div className="sky-rule" aria-hidden="true">
-            <span />
-            <i />
-            <span />
-          </div>
-          <p className="sky-sub">
-            Plot the smoke on the chart, dial in the date and hour, and key the handset for a dispatch estimate.
-          </p>
-          <a href="#desk-station" className="sky-scroll">
-            Scroll to desk
-          </a>
-        </div>
+        <Header />
       </header>
 
       <div
         id="desk-station"
         className="relative z-10 mx-auto grid max-w-7xl gap-8 px-4 py-7 md:px-8 lg:grid-cols-[1.7fr_1fr]"
       >
+        <div className="desk-head">
+          <h2>The lookout desk</h2>
+          <p>Mark the smoke on the map, set the date and hour, then radio it in.</p>
+        </div>
         <main className="space-y-7">
           {/* Drafting chart with brass corner brackets */}
           <section className="draft-chart relative -rotate-[0.4deg] rounded-xl bg-[#272320] p-3.5 shadow-2xl">
@@ -442,7 +428,7 @@ export default function App() {
           {/* Sage field card + stoneware mug */}
           <div className="flex items-start gap-8">
             <div className="flex-1 -rotate-1 rounded-sm border border-[#6e7868]/40 bg-[#c9ccb8] p-4 font-hand text-2xl leading-7 text-[#1f261f] shadow-xl">
-              Note to self: estimate only, not proof. 56.8% on 2014–2015 fires (baseline 48.5%). Identified causes, 1992–2011.
+              Note to self: estimate only, not proof. 54.8% on 2014–2015 fires (baseline 48.5%). Identified causes, 1992–2011.
             </div>
             <div
               aria-hidden="true"
