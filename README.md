@@ -2,7 +2,7 @@
 
 What likely started a wildfire? Mark the smoke on a map, choose a date and hour, and get the estimated causes with an explanation of what drove them.
 
-**Live demo:** ADD_YOUR_RENDER_LINK (the first load may take about a minute)
+**Live demo:** https://wildfire-cause-predictor.onrender.com (the first load may take about a minute)
 
 ![The lookout desk](screenshot.png)
 
